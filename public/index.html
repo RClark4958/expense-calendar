@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Calendar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .summary {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-top: 20px;
+            gap: 15px;
+        }
+
+        .summary-card {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px 25px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .summary-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .summary-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        select, input {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        select:hover, input:hover {
+            border-color: #667eea;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .view-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .view-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .add-btn {
+            padding: 12px 24px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .add-btn:hover {
+            background: #229954;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(39, 174, 96, 0.3);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .expense-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-btn {
+            padding: 5px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .action-btn.edit {
+            background: #3498db;
+            color: white;
+        }
+
+        .action-btn.delete {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .expense-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .expense-table th,
+        .expense-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .expense-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+            position: sticky;
+            top: 0;
+        }
+
+        .expense-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .expense-table-container {
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 10px;
+            position: relative;
+            background: white;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .calendar-day:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .calendar-day.has-expenses {
+            background: #f0f4ff;
+            border-color: #667eea;
+        }
+
+        .calendar-day.today {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .day-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-bottom: 5px;
+        }
+
+        .expense-count {
+            font-size: 0.8em;
+            color: #666;
+        }
+
+        .calendar-day.today .expense-count {
+            color: white;
+        }
+
+        .day-header {
+            font-weight: bold;
+            text-align: center;
+            padding: 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+        }
+
+        .expense-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .expense-card {
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            background: white;
+            transition: all 0.3s;
+        }
+
+        .expense-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .expense-card.required {
+            border-left: 5px solid #e74c3c;
+        }
+
+        .expense-card.elective {
+            border-left: 5px solid #3498db;
+        }
+
+        .expense-card.annual {
+            border-left: 5px solid #f39c12;
+        }
+
+        .expense-card.quarterly {
+            border-left: 5px solid #9b59b6;
+        }
+
+        .expense-card.semiannual {
+            border-left: 5px solid #1abc9c;
+        }
+
+        .expense-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .expense-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .expense-amount {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .expense-details {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .expense-detail {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .expense-detail .label {
+            font-size: 0.8em;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .expense-detail .value {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge.required {
+            background: #fee;
+            color: #e74c3c;
+        }
+
+        .badge.elective {
+            background: #e3f2fd;
+            color: #3498db;
+        }
+
+        .badge.annual {
+            background: #fff3e0;
+            color: #f39c12;
+        }
+
+        .badge.quarterly {
+            background: #f3e5f5;
+            color: #9b59b6;
+        }
+
+        .badge.semiannual {
+            background: #e0f2f1;
+            color: #1abc9c;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .modal-title {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .summary {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Expense Calendar</h1>
+            <div class="summary">
+                <div class="summary-card">
+                    <div class="label">Monthly Required</div>
+                    <div class="value" id="monthlyRequired">$0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Monthly Elective</div>
+                    <div class="value" id="monthlyElective">$0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Selected Month Total</div>
+                    <div class="value" id="selectedMonthTotal">$0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Annual Total</div>
+                    <div class="value" id="annualTotal">$0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="monthSelect">Select Month</label>
+                <select id="monthSelect">
+                    <option value="0">January</option>
+                    <option value="1">February</option>
+                    <option value="2">March</option>
+                    <option value="3">April</option>
+                    <option value="4">May</option>
+                    <option value="5">June</option>
+                    <option value="6">July</option>
+                    <option value="7">August</option>
+                    <option value="8">September</option>
+                    <option value="9">October</option>
+                    <option value="10">November</option>
+                    <option value="11">December</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="yearSelect">Select Year</label>
+                <select id="yearSelect"></select>
+            </div>
+
+            <div class="control-group">
+                <label for="daySelect">Jump to Day</label>
+                <input type="number" id="daySelect" min="1" max="31" placeholder="Day">
+            </div>
+        </div>
+
+        <div class="content">
+            <div class="view-toggle">
+                <button class="view-btn active" data-view="calendar">Calendar View</button>
+                <button class="view-btn" data-view="list">List View</button>
+                <button class="view-btn" data-view="expenses">Manage Expenses</button>
+                <button class="add-btn" onclick="openAddExpenseModal()">+ Add Expense</button>
+            </div>
+
+            <div id="calendarView"></div>
+            <div id="listView" style="display: none;"></div>
+            <div id="expensesView" style="display: none;"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="dayModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('dayModal')">×</button>
+            <h2 class="modal-title" id="modalTitle"></h2>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <div class="modal" id="expenseModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('expenseModal')">×</button>
+            <h2 class="modal-title" id="expenseModalTitle">Add Expense</h2>
+            <form id="expenseForm">
+                <div class="form-group">
+                    <label for="expenseName">Expense Name *</label>
+                    <input type="text" id="expenseName" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="expenseAmount">Amount ($) *</label>
+                    <input type="number" id="expenseAmount" step="0.01" min="0" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="expenseType">Type *</label>
+                    <select id="expenseType" required>
+                        <option value="">Select type...</option>
+                        <option value="monthlyRequired">Monthly Required</option>
+                        <option value="monthlyElective">Monthly Elective</option>
+                        <option value="annual">Annual</option>
+                        <option value="quarterly">Quarterly</option>
+                        <option value="semiannual">Semiannual</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="dayGroup">
+                    <label for="expenseDay">Day of Month *</label>
+                    <input type="number" id="expenseDay" min="1" max="31">
+                </div>
+
+                <div class="form-group" id="nextPaymentGroup" style="display: none;">
+                    <label for="expenseNextPayment">Next Payment Date *</label>
+                    <input type="date" id="expenseNextPayment">
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('expenseModal')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Expense</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // API Configuration
+        const API_BASE = '/api';
+
+        // State management
+        let expenses = {
+            monthlyRequired: [],
+            monthlyElective: [],
+            annual: [],
+            quarterly: [],
+            semiannual: []
+        };
+        let currentMonth = new Date().getMonth();
+        let currentYear = new Date().getFullYear();
+        let currentView = 'calendar';
+        let editingExpense = null;
+        let isSyncing = false;
+
+        // Default expenses for reference (used only for migration)
+        const defaultExpenses = {
+            monthlyRequired: [
+                { id: 'mr-1', name: 'Netflix', amount: 25, day: 15 },
+                { id: 'mr-2', name: 'YouTube Family', amount: 23, day: 21 },
+                { id: 'mr-3', name: 'Google Fi', amount: 26, day: 3 },
+                { id: 'mr-4', name: 'Dominion Gas', amount: 50, day: 5 },
+                { id: 'mr-5', name: 'City of Farmington Waste', amount: 97, day: 4 },
+                { id: 'mr-6', name: 'Utah Broadband', amount: 104, day: 22 },
+                { id: 'mr-7', name: 'RMP Electric', amount: 200, day: 20 },
+                { id: 'mr-8', name: 'Intercap Home Mortgage', amount: 4100, day: 1 }
+            ],
+            monthlyElective: [
+                { id: 'me-1', name: 'IFTTT', amount: 4, day: 16 },
+                { id: 'me-2', name: 'eBay', amount: 5, day: 13 },
+                { id: 'me-3', name: 'WSJ', amount: 5, day: 29 },
+                { id: 'me-4', name: 'Roblox', amount: 10, day: 15 },
+                { id: 'me-5', name: 'Uber Eats', amount: 10, day: 21 },
+                { id: 'me-6', name: 'Spotify', amount: 12, day: 4 },
+                { id: 'me-7', name: 'Crunchyroll', amount: 12, day: 25 },
+                { id: 'me-8', name: 'Parsec', amount: 12, day: 21 },
+                { id: 'me-9', name: 'HotStock', amount: 12, day: 13 },
+                { id: 'me-10', name: 'Paramount Plus', amount: 13, day: 15 },
+                { id: 'me-11', name: 'AWS Instance', amount: 15, day: 15 },
+                { id: 'me-12', name: 'Cloudflare AIG R2 D1', amount: 15, day: 8 },
+                { id: 'me-13', name: 'T-Mobile Internet', amount: 35, day: 17 },
+                { id: 'me-14', name: 'YouTube TV', amount: 93, day: 28 },
+                { id: 'me-15', name: 'Claude', amount: 200, day: 2 },
+                { id: 'me-16', name: 'Tirzepatide', amount: 375, day: 12 }
+            ],
+            semiannual: [
+                { id: 'sa-1', name: 'AAA Postal', amount: 100, nextPayment: '2026-01-01' }
+            ],
+            quarterly: [
+                { id: 'q-1', name: 'Prescriptions', amount: 88, nextPayment: null },
+                { id: 'q-2', name: 'Edge Magazine', amount: 27, nextPayment: '2025-08-05' }
+            ],
+            annual: [
+                { id: 'a-1', name: 'Disney Plus', amount: 150, nextPayment: '2026-09-19' },
+                { id: 'a-2', name: 'pfSense Plus', amount: 130, nextPayment: '2025-09-30' },
+                { id: 'a-3', name: 'Nintendo Online', amount: 50, nextPayment: '2025-10-29' },
+                { id: 'a-4', name: 'UPS My Choice', amount: 20, nextPayment: '2025-12-03' },
+                { id: 'a-5', name: 'Discord', amount: 100, nextPayment: '2025-12-05' },
+                { id: 'a-6', name: 'Amazon Prime', amount: 140, nextPayment: '2026-01-04' },
+                { id: 'a-7', name: 'MonarchMoney', amount: 100, nextPayment: '2026-01-06' },
+                { id: 'a-8', name: 'Plaud', amount: 200, nextPayment: '2026-02-10' },
+                { id: 'a-9', name: 'Standard Notes', amount: 84, nextPayment: '2026-03-02' },
+                { id: 'a-10', name: 'Newshosting', amount: 190, nextPayment: '2026-05-14' },
+                { id: 'a-11', name: 'Proton', amount: 120, nextPayment: '2026-05-15' },
+                { id: 'a-12', name: 'Smiths Boost', amount: 30, nextPayment: '2026-06-08' },
+                { id: 'a-13', name: 'Apple Arcade', amount: 50, nextPayment: '2026-06-18' },
+                { id: 'a-14', name: 'Nex Playground', amount: 95, nextPayment: '2026-06-20' },
+                { id: 'a-15', name: 'Bitwarden', amount: 40, nextPayment: '2026-06-23' },
+                { id: 'a-16', name: 'Cloudflare (rickonline.dev)', amount: 240, nextPayment: '2026-07-11' },
+                { id: 'a-17', name: 'GSPro', amount: 250, nextPayment: '2026-07-20' },
+                { id: 'a-18', name: 'Snort', amount: 30, nextPayment: '2026-08-06' },
+                { id: 'a-19', name: 'Mint Mobile', amount: 240, nextPayment: '2026-08-06' },
+                { id: 'a-20', name: 'My Best Buy Plus', amount: 50, nextPayment: '2026-10-05' }
+            ]
+        };
+
+        // API Functions
+        async function loadExpenses() {
+            try {
+                showSyncStatus('Loading...');
+                const response = await fetch(`${API_BASE}/expenses`);
+                if (!response.ok) throw new Error('Failed to load expenses');
+                expenses = await response.json();
+                hideSyncStatus();
+                return expenses;
+            } catch (error) {
+                console.error('Error loading expenses:', error);
+                hideSyncStatus();
+                showError('Failed to load expenses. Please refresh the page.');
+                // Fallback to localStorage for offline mode
+                const stored = localStorage.getItem('expenseCalendarData');
+                if (stored) {
+                    expenses = JSON.parse(stored);
+                }
+                return expenses;
+            }
+        }
+
+        async function saveExpense(expenseData, category) {
+            try {
+                showSyncStatus('Saving...');
+                const response = await fetch(`${API_BASE}/expenses`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ...expenseData,
+                        category
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to save expense');
+
+                await loadExpenses();
+                showSyncStatus('Saved!', 1000);
+                return await response.json();
+            } catch (error) {
+                console.error('Error saving expense:', error);
+                hideSyncStatus();
+                showError('Failed to save expense. Please try again.');
+                throw error;
+            }
+        }
+
+        async function updateExpense(expenseData, category) {
+            try {
+                showSyncStatus('Updating...');
+                const response = await fetch(`${API_BASE}/expenses`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ...expenseData,
+                        category
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to update expense');
+
+                await loadExpenses();
+                showSyncStatus('Updated!', 1000);
+                return await response.json();
+            } catch (error) {
+                console.error('Error updating expense:', error);
+                hideSyncStatus();
+                showError('Failed to update expense. Please try again.');
+                throw error;
+            }
+        }
+
+        async function deleteExpenseById(id) {
+            try {
+                showSyncStatus('Deleting...');
+                const response = await fetch(`${API_BASE}/expenses?id=${encodeURIComponent(id)}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Failed to delete expense');
+
+                await loadExpenses();
+                showSyncStatus('Deleted!', 1000);
+                return await response.json();
+            } catch (error) {
+                console.error('Error deleting expense:', error);
+                hideSyncStatus();
+                showError('Failed to delete expense. Please try again.');
+                throw error;
+            }
+        }
+
+        function generateId(type) {
+            const prefix = type.substring(0, 2);
+            const ids = expenses[type].map(e => parseInt(e.id.split('-')[1]) || 0);
+            const maxId = ids.length > 0 ? Math.max(...ids) : 0;
+            return `${prefix}-${maxId + 1}`;
+        }
+
+        // UI Helper Functions
+        function showSyncStatus(message, timeout = 0) {
+            isSyncing = true;
+            let statusEl = document.getElementById('syncStatus');
+            if (!statusEl) {
+                statusEl = document.createElement('div');
+                statusEl.id = 'syncStatus';
+                statusEl.style.cssText = 'position:fixed;top:20px;right:20px;background:#667eea;color:white;padding:10px 20px;border-radius:8px;z-index:10000;box-shadow:0 4px 12px rgba(0,0,0,0.15);';
+                document.body.appendChild(statusEl);
+            }
+            statusEl.textContent = message;
+            statusEl.style.display = 'block';
+
+            if (timeout > 0) {
+                setTimeout(() => hideSyncStatus(), timeout);
+            }
+        }
+
+        function hideSyncStatus() {
+            isSyncing = false;
+            const statusEl = document.getElementById('syncStatus');
+            if (statusEl) {
+                statusEl.style.display = 'none';
+            }
+        }
+
+        function showError(message) {
+            alert(message);
+        }
+
+        async function init() {
+            populateYearSelect();
+            document.getElementById('monthSelect').value = currentMonth;
+            document.getElementById('yearSelect').value = currentYear;
+
+            // Load expenses from D1
+            await loadExpenses();
+
+            calculateSummary();
+            renderView();
+
+            document.getElementById('monthSelect').addEventListener('change', (e) => {
+                currentMonth = parseInt(e.target.value);
+                renderView();
+                calculateSummary();
+            });
+
+            document.getElementById('yearSelect').addEventListener('change', (e) => {
+                currentYear = parseInt(e.target.value);
+                renderView();
+                calculateSummary();
+            });
+
+            document.getElementById('daySelect').addEventListener('change', (e) => {
+                const day = parseInt(e.target.value);
+                if (day >= 1 && day <= 31) {
+                    showDayDetails(day);
+                }
+            });
+
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentView = e.target.dataset.view;
+                    renderView();
+                });
+            });
+        }
+
+        function populateYearSelect() {
+            const yearSelect = document.getElementById('yearSelect');
+            for (let year = 2025; year <= 2030; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                yearSelect.appendChild(option);
+            }
+        }
+
+        function getExpensesForDay(day, month, year) {
+            const expenseList = [];
+
+            expenses.monthlyRequired.forEach(exp => {
+                if (exp.day === day) {
+                    expenseList.push({ ...exp, type: 'required', frequency: 'monthly' });
+                }
+            });
+
+            expenses.monthlyElective.forEach(exp => {
+                if (exp.day === day) {
+                    expenseList.push({ ...exp, type: 'elective', frequency: 'monthly' });
+                }
+            });
+
+            expenses.annual.forEach(exp => {
+                if (exp.nextPayment) {
+                    const paymentDate = new Date(exp.nextPayment);
+                    if (paymentDate.getDate() === day &&
+                        paymentDate.getMonth() === month &&
+                        paymentDate.getFullYear() === year) {
+                        expenseList.push({ ...exp, type: 'annual', frequency: 'annual' });
+                    }
+                }
+            });
+
+            expenses.quarterly.forEach(exp => {
+                if (exp.nextPayment) {
+                    const paymentDate = new Date(exp.nextPayment);
+                    if (paymentDate.getDate() === day &&
+                        paymentDate.getMonth() === month &&
+                        paymentDate.getFullYear() === year) {
+                        expenseList.push({ ...exp, type: 'quarterly', frequency: 'quarterly' });
+                    }
+                }
+            });
+
+            expenses.semiannual.forEach(exp => {
+                if (exp.nextPayment) {
+                    const paymentDate = new Date(exp.nextPayment);
+                    if (paymentDate.getDate() === day &&
+                        paymentDate.getMonth() === month &&
+                        paymentDate.getFullYear() === year) {
+                        expenseList.push({ ...exp, type: 'semiannual', frequency: 'semiannual' });
+                    }
+                }
+            });
+
+            return expenseList;
+        }
+
+        function renderCalendarView() {
+            const calendarView = document.getElementById('calendarView');
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            let html = '<div class="calendar-grid">';
+
+            const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayNames.forEach(day => {
+                html += `<div class="day-header">${day}</div>`;
+            });
+
+            const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+            for (let i = 0; i < firstDay; i++) {
+                html += '<div class="calendar-day"></div>';
+            }
+
+            const today = new Date();
+            const isCurrentMonth = today.getMonth() === currentMonth && today.getFullYear() === currentYear;
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayExpenses = getExpensesForDay(day, currentMonth, currentYear);
+                const hasExpenses = dayExpenses.length > 0;
+                const isToday = isCurrentMonth && today.getDate() === day;
+
+                const classes = ['calendar-day'];
+                if (hasExpenses) classes.push('has-expenses');
+                if (isToday) classes.push('today');
+
+                const total = dayExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+
+                html += `
+                    <div class="${classes.join(' ')}" onclick="showDayDetails(${day})">
+                        <div class="day-number">${day}</div>
+                        ${hasExpenses ? `
+                            <div class="expense-count">
+                                ${dayExpenses.length} item${dayExpenses.length > 1 ? 's' : ''}<br>
+                                $${total.toFixed(0)}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            calendarView.innerHTML = html;
+        }
+
+        function renderListView() {
+            const listView = document.getElementById('listView');
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            let html = '<div class="expense-list">';
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayExpenses = getExpensesForDay(day, currentMonth, currentYear);
+
+                if (dayExpenses.length > 0) {
+                    dayExpenses.forEach(exp => {
+                        html += renderExpenseCard(exp, day);
+                    });
+                }
+            }
+
+            html += '</div>';
+            listView.innerHTML = html;
+        }
+
+        function renderExpenseCard(expense, day) {
+            return `
+                <div class="expense-card ${expense.type}">
+                    <div class="expense-header">
+                        <div>
+                            <div class="expense-name">${expense.name}</div>
+                            <span class="badge ${expense.type}">${expense.frequency}</span>
+                        </div>
+                        <div class="expense-amount">$${expense.amount}</div>
+                    </div>
+                    <div class="expense-details">
+                        <div class="expense-detail">
+                            <span class="label">Due Date</span>
+                            <span class="value">${getMonthName(currentMonth)} ${day}, ${currentYear}</span>
+                        </div>
+                        ${expense.nextPayment ? `
+                            <div class="expense-detail">
+                                <span class="label">Next Payment</span>
+                                <span class="value">${new Date(expense.nextPayment).toLocaleDateString()}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderView() {
+            document.getElementById('calendarView').style.display = 'none';
+            document.getElementById('listView').style.display = 'none';
+            document.getElementById('expensesView').style.display = 'none';
+
+            if (currentView === 'calendar') {
+                document.getElementById('calendarView').style.display = 'block';
+                renderCalendarView();
+            } else if (currentView === 'list') {
+                document.getElementById('listView').style.display = 'block';
+                renderListView();
+            } else if (currentView === 'expenses') {
+                document.getElementById('expensesView').style.display = 'block';
+                renderExpensesView();
+            }
+        }
+
+        function renderExpensesView() {
+            const expensesView = document.getElementById('expensesView');
+            const allExpenses = [];
+
+            // Collect all expenses with their type info
+            Object.keys(expenses).forEach(type => {
+                expenses[type].forEach(exp => {
+                    allExpenses.push({
+                        ...exp,
+                        categoryType: type,
+                        frequency: getFrequencyLabel(type)
+                    });
+                });
+            });
+
+            // Sort by name
+            allExpenses.sort((a, b) => a.name.localeCompare(b.name));
+
+            let html = `
+                <div class="expense-table-container">
+                    <table class="expense-table">
+                        <thead>
+                            <tr>
+                                <th>Expense Name</th>
+                                <th>Amount</th>
+                                <th>Frequency</th>
+                                <th>Due Date / Next Payment</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            allExpenses.forEach(exp => {
+                const dueInfo = exp.day ? `Day ${exp.day} of month` :
+                               (exp.nextPayment ? new Date(exp.nextPayment).toLocaleDateString() : 'Not set');
+
+                html += `
+                    <tr>
+                        <td><strong>${exp.name}</strong></td>
+                        <td>$${exp.amount.toFixed(2)}</td>
+                        <td><span class="badge ${getTypeClass(exp.categoryType)}">${exp.frequency}</span></td>
+                        <td>${dueInfo}</td>
+                        <td>
+                            <button class="action-btn edit" onclick="editExpense('${exp.categoryType}', '${exp.id}')">Edit</button>
+                            <button class="action-btn delete" onclick="deleteExpense('${exp.categoryType}', '${exp.id}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            expensesView.innerHTML = html;
+        }
+
+        function getFrequencyLabel(type) {
+            const labels = {
+                monthlyRequired: 'Monthly Required',
+                monthlyElective: 'Monthly Elective',
+                annual: 'Annual',
+                quarterly: 'Quarterly',
+                semiannual: 'Semiannual'
+            };
+            return labels[type] || type;
+        }
+
+        function getTypeClass(type) {
+            if (type === 'monthlyRequired') return 'required';
+            if (type === 'monthlyElective') return 'elective';
+            return type;
+        }
+
+        function showDayDetails(day) {
+            const dayExpenses = getExpensesForDay(day, currentMonth, currentYear);
+
+            if (dayExpenses.length === 0) {
+                return;
+            }
+
+            const modal = document.getElementById('dayModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+
+            modalTitle.textContent = `${getMonthName(currentMonth)} ${day}, ${currentYear}`;
+
+            const total = dayExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+
+            let html = `<p style="margin-bottom: 20px; font-size: 1.2em; color: #666;">
+                Total for this day: <strong style="color: #667eea;">$${total.toFixed(2)}</strong>
+            </p>`;
+
+            dayExpenses.forEach(exp => {
+                html += renderExpenseCard(exp, day);
+            });
+
+            modalBody.innerHTML = html;
+            modal.classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+            if (modalId === 'expenseModal') {
+                document.getElementById('expenseForm').reset();
+                editingExpense = null;
+            }
+        }
+
+        function openAddExpenseModal() {
+            editingExpense = null;
+            document.getElementById('expenseModalTitle').textContent = 'Add Expense';
+            document.getElementById('expenseForm').reset();
+            document.getElementById('expenseModal').classList.add('active');
+        }
+
+        function editExpense(type, id) {
+            const expense = expenses[type].find(e => e.id === id);
+            if (!expense) return;
+
+            editingExpense = { type, id };
+            document.getElementById('expenseModalTitle').textContent = 'Edit Expense';
+            document.getElementById('expenseName').value = expense.name;
+            document.getElementById('expenseAmount').value = expense.amount;
+            document.getElementById('expenseType').value = type;
+
+            if (expense.day) {
+                document.getElementById('expenseDay').value = expense.day;
+            }
+            if (expense.nextPayment) {
+                document.getElementById('expenseNextPayment').value = expense.nextPayment;
+            }
+
+            toggleExpenseFields();
+            document.getElementById('expenseModal').classList.add('active');
+        }
+
+        async function deleteExpense(type, id) {
+            const expense = expenses[type].find(e => e.id === id);
+            if (!expense) return;
+
+            if (confirm(`Are you sure you want to delete "${expense.name}"?`)) {
+                await deleteExpenseById(id);
+                renderView();
+                calculateSummary();
+            }
+        }
+
+        function toggleExpenseFields() {
+            const type = document.getElementById('expenseType').value;
+            const dayGroup = document.getElementById('dayGroup');
+            const nextPaymentGroup = document.getElementById('nextPaymentGroup');
+            const dayInput = document.getElementById('expenseDay');
+            const nextPaymentInput = document.getElementById('expenseNextPayment');
+
+            if (type === 'monthlyRequired' || type === 'monthlyElective') {
+                dayGroup.style.display = 'flex';
+                nextPaymentGroup.style.display = 'none';
+                dayInput.required = true;
+                nextPaymentInput.required = false;
+            } else {
+                dayGroup.style.display = 'none';
+                nextPaymentGroup.style.display = 'flex';
+                dayInput.required = false;
+                nextPaymentInput.required = true;
+            }
+        }
+
+        // Setup form handlers
+        document.getElementById('expenseType').addEventListener('change', toggleExpenseFields);
+
+        document.getElementById('expenseForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('expenseName').value.trim();
+            const amount = parseFloat(document.getElementById('expenseAmount').value);
+            const type = document.getElementById('expenseType').value;
+            const day = parseInt(document.getElementById('expenseDay').value) || null;
+            const nextPayment = document.getElementById('expenseNextPayment').value || null;
+
+            if (!name || !amount || !type) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            const expenseData = {
+                name,
+                amount,
+                ...(day && { day }),
+                ...(nextPayment && { nextPayment })
+            };
+
+            try {
+                if (editingExpense) {
+                    // Update existing expense
+                    expenseData.id = editingExpense.id;
+
+                    // If type changed, delete old and create new
+                    if (editingExpense.type !== type) {
+                        await deleteExpenseById(editingExpense.id);
+                        expenseData.id = generateId(type);
+                        await saveExpense(expenseData, type);
+                    } else {
+                        await updateExpense(expenseData, type);
+                    }
+                } else {
+                    // Add new expense
+                    expenseData.id = generateId(type);
+                    await saveExpense(expenseData, type);
+                }
+
+                closeModal('expenseModal');
+                renderView();
+                calculateSummary();
+            } catch (error) {
+                console.error('Failed to save expense:', error);
+            }
+        });
+
+        function calculateSummary() {
+            const monthlyRequiredTotal = expenses.monthlyRequired.reduce((sum, exp) => sum + exp.amount, 0);
+            const monthlyElectiveTotal = expenses.monthlyElective.reduce((sum, exp) => sum + exp.amount, 0);
+
+            document.getElementById('monthlyRequired').textContent = `$${monthlyRequiredTotal.toFixed(0)}`;
+            document.getElementById('monthlyElective').textContent = `$${monthlyElectiveTotal.toFixed(0)}`;
+
+            let selectedMonthTotal = monthlyRequiredTotal + monthlyElectiveTotal;
+
+            expenses.annual.forEach(exp => {
+                if (exp.nextPayment) {
+                    const paymentDate = new Date(exp.nextPayment);
+                    if (paymentDate.getMonth() === currentMonth && paymentDate.getFullYear() === currentYear) {
+                        selectedMonthTotal += exp.amount;
+                    }
+                }
+            });
+
+            expenses.quarterly.forEach(exp => {
+                if (exp.nextPayment) {
+                    const paymentDate = new Date(exp.nextPayment);
+                    if (paymentDate.getMonth() === currentMonth && paymentDate.getFullYear() === currentYear) {
+                        selectedMonthTotal += exp.amount;
+                    }
+                }
+            });
+
+            expenses.semiannual.forEach(exp => {
+                if (exp.nextPayment) {
+                    const paymentDate = new Date(exp.nextPayment);
+                    if (paymentDate.getMonth() === currentMonth && paymentDate.getFullYear() === currentYear) {
+                        selectedMonthTotal += exp.amount;
+                    }
+                }
+            });
+
+            document.getElementById('selectedMonthTotal').textContent = `$${selectedMonthTotal.toFixed(0)}`;
+
+            const annualTotal = (monthlyRequiredTotal + monthlyElectiveTotal) * 12 +
+                expenses.annual.reduce((sum, exp) => sum + exp.amount, 0) +
+                expenses.quarterly.reduce((sum, exp) => sum + exp.amount, 0) * 4 +
+                expenses.semiannual.reduce((sum, exp) => sum + exp.amount, 0) * 2;
+
+            document.getElementById('annualTotal').textContent = `$${annualTotal.toFixed(0)}`;
+        }
+
+        function getMonthName(month) {
+            const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                          'July', 'August', 'September', 'October', 'November', 'December'];
+            return months[month];
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                const modalId = event.target.id;
+                closeModal(modalId);
+            }
+        }
+
+        init();
+    </script>
+</body>
+</html>

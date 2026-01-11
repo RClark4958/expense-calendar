@@ -1,0 +1,25 @@
+{
+  "name": "expense-calendar",
+  "version": "1.0.0",
+  "description": "Personal expense tracking calendar with Cloudflare Pages and D1",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev . --d1 DB=expense-calendar-db",
+    "deploy": "wrangler pages deploy .",
+    "db:create": "wrangler d1 create expense-calendar-db",
+    "db:init": "wrangler d1 execute expense-calendar-db --file=./schema.sql",
+    "db:seed": "wrangler d1 execute expense-calendar-db --file=./seed.sql",
+    "db:query": "wrangler d1 execute expense-calendar-db --command"
+  },
+  "keywords": [
+    "expense-tracker",
+    "cloudflare-pages",
+    "cloudflare-d1",
+    "budget"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  }
+}

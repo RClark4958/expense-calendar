@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Migrate Data - Expense Calendar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 600px;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 1em;
+            transition: all 0.3s;
+            margin: 10px 5px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .status.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #1976d2;
+        }
+
+        .status.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #2e7d32;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #c62828;
+        }
+
+        .preview {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .preview h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .preview ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .preview li {
+            padding: 5px 0;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Migrate Your Data</h1>
+        <p>This tool will help you migrate your expense data from localStorage (old version) to the new Cloudflare D1 database.</p>
+
+        <div id="status" class="status"></div>
+
+        <div id="preview" class="preview" style="display: none;"></div>
+
+        <div style="margin-top: 30px;">
+            <button class="btn btn-primary" onclick="checkLocalStorage()">Check for Local Data</button>
+            <button class="btn btn-primary" id="migrateBtn" onclick="migrateData()" style="display: none;">Migrate to Cloud</button>
+            <button class="btn btn-secondary" onclick="window.location.href='index.html'">Go to App</button>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let localData = null;
+
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.style.display = 'block';
+        }
+
+        function checkLocalStorage() {
+            const stored = localStorage.getItem('expenseCalendarData');
+
+            if (!stored) {
+                showStatus('No local data found. You can start fresh with the new cloud version!', 'info');
+                return;
+            }
+
+            try {
+                localData = JSON.parse(stored);
+
+                // Count total expenses
+                let total = 0;
+                const preview = document.getElementById('preview');
+                let html = '<h3>Found Local Data:</h3><ul>';
+
+                Object.keys(localData).forEach(category => {
+                    const count = localData[category].length;
+                    total += count;
+                    html += `<li><strong>${formatCategoryName(category)}:</strong> ${count} expenses</li>`;
+                });
+
+                html += `</ul><p style="margin-top:10px;"><strong>Total: ${total} expenses</strong></p>`;
+                preview.innerHTML = html;
+                preview.style.display = 'block';
+
+                document.getElementById('migrateBtn').style.display = 'inline-block';
+                showStatus('Ready to migrate! Click "Migrate to Cloud" to transfer your data.', 'info');
+            } catch (error) {
+                showStatus('Error reading local data: ' + error.message, 'error');
+            }
+        }
+
+        async function migrateData() {
+            if (!localData) {
+                showStatus('No data to migrate. Please check for local data first.', 'error');
+                return;
+            }
+
+            showStatus('Migrating data to cloud... Please wait.', 'info');
+            document.getElementById('migrateBtn').disabled = true;
+
+            let successCount = 0;
+            let errorCount = 0;
+
+            try {
+                for (const [category, expenses] of Object.entries(localData)) {
+                    for (const expense of expenses) {
+                        try {
+                            const response = await fetch(`${API_BASE}/expenses`, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                    ...expense,
+                                    category
+                                })
+                            });
+
+                            if (response.ok) {
+                                successCount++;
+                            } else {
+                                errorCount++;
+                            }
+                        } catch (error) {
+                            console.error('Error migrating expense:', expense.name, error);
+                            errorCount++;
+                        }
+                    }
+                }
+
+                if (errorCount === 0) {
+                    showStatus(`✅ Successfully migrated ${successCount} expenses to the cloud!`, 'success');
+
+                    // Optionally backup and clear localStorage
+                    if (confirm('Migration complete! Would you like to clear the local data? (It will be backed up)')) {
+                        localStorage.setItem('expenseCalendarData_backup', localStorage.getItem('expenseCalendarData'));
+                        localStorage.removeItem('expenseCalendarData');
+                        showStatus(`✅ Migrated ${successCount} expenses. Local data backed up and cleared.`, 'success');
+                    }
+
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                } else {
+                    showStatus(`⚠️ Migrated ${successCount} expenses, but ${errorCount} failed. Please check the console for details.`, 'error');
+                }
+
+            } catch (error) {
+                showStatus('Migration failed: ' + error.message, 'error');
+            } finally {
+                document.getElementById('migrateBtn').disabled = false;
+            }
+        }
+
+        function formatCategoryName(category) {
+            const names = {
+                monthlyRequired: 'Monthly Required',
+                monthlyElective: 'Monthly Elective',
+                annual: 'Annual',
+                quarterly: 'Quarterly',
+                semiannual: 'Semiannual'
+            };
+            return names[category] || category;
+        }
+
+        // Auto-check on load
+        window.addEventListener('load', () => {
+            const stored = localStorage.getItem('expenseCalendarData');
+            if (stored) {
+                showStatus('Local data detected! Click "Check for Local Data" to preview.', 'info');
+            } else {
+                showStatus('No local data found. You\'re ready to use the cloud version!', 'info');
+            }
+        });
+    </script>
+</body>
+</html>
