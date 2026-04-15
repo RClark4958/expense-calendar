@@ -292,7 +292,7 @@
         }
 
         .calendar-day {
-            aspect-ratio: 1;
+            min-height: 100px;
             border: 2px solid #e0e0e0;
             border-radius: 10px;
             padding: 10px;
@@ -325,12 +325,44 @@
         }
 
         .expense-count {
-            font-size: 0.8em;
+            font-size: 0.75em;
             color: #666;
+            margin-top: 4px;
+        }
+
+        .expense-count .day-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 4px;
+            line-height: 1.4;
+        }
+
+        .expense-count .day-item-name {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .expense-count .day-item-amount {
+            flex-shrink: 0;
+            font-weight: 600;
+        }
+
+        .expense-count .day-total {
+            margin-top: 3px;
+            padding-top: 3px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+            font-weight: 700;
+            text-align: right;
         }
 
         .calendar-day.today .expense-count {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .calendar-day.today .expense-count .day-total {
             color: white;
+            border-top-color: rgba(255, 255, 255, 0.3);
         }
 
         .day-header {
@@ -811,9 +843,22 @@
         }
 
         function generateId(type) {
-            const prefix = type.substring(0, 2);
-            const ids = expenses[type].map(e => parseInt(e.id.split('-')[1]) || 0);
-            const maxId = ids.length > 0 ? Math.max(...ids) : 0;
+            const prefixMap = {
+                monthlyRequired: 'mr',
+                monthlyElective: 'me',
+                annual: 'a',
+                quarterly: 'q',
+                semiannual: 'sa'
+            };
+            const prefix = prefixMap[type];
+            const pattern = new RegExp(`^${prefix}-(\\d+)$`);
+            let maxId = 0;
+            for (const list of Object.values(expenses)) {
+                for (const e of list) {
+                    const m = e.id.match(pattern);
+                    if (m) maxId = Math.max(maxId, parseInt(m[1]));
+                }
+            }
             return `${prefix}-${maxId + 1}`;
         }
 
@@ -978,13 +1023,20 @@
 
                 const total = dayExpenses.reduce((sum, exp) => sum + exp.amount, 0);
 
+                const itemsHtml = dayExpenses.map(exp => `
+                    <div class="day-item">
+                        <span class="day-item-name">${exp.name}</span>
+                        <span class="day-item-amount">$${exp.amount.toFixed(0)}</span>
+                    </div>
+                `).join('');
+
                 html += `
                     <div class="${classes.join(' ')}" onclick="showDayDetails(${day})">
                         <div class="day-number">${day}</div>
                         ${hasExpenses ? `
                             <div class="expense-count">
-                                ${dayExpenses.length} item${dayExpenses.length > 1 ? 's' : ''}<br>
-                                $${total.toFixed(0)}
+                                ${itemsHtml}
+                                ${dayExpenses.length > 1 ? `<div class="day-total">$${total.toFixed(0)}</div>` : ''}
                             </div>
                         ` : ''}
                     </div>
